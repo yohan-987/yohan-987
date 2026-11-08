@@ -112,7 +112,7 @@ A 3D co-op loot-and-survive game set in a haunted hospital, where stealing medic
 
 <div align="center">
 
-<img src="assets/stats.svg?v=0061bcab" alt="GitHub stats" width="49%">
+<img src="assets/stats.svg?v=508b4c78" alt="GitHub stats" width="49%">
 <img src="assets/langs.svg?v=83bf9f98" alt="Top languages" width="49%">
 
 <img src="assets/streak.svg?v=993d42a7" alt="Contribution streak" width="100%">
