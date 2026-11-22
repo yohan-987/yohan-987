@@ -112,10 +112,10 @@ A 3D co-op loot-and-survive game set in a haunted hospital, where stealing medic
 
 <div align="center">
 
-<img src="assets/stats.svg?v=1e4929ed" alt="GitHub stats" width="49%">
+<img src="assets/stats.svg?v=99675cdc" alt="GitHub stats" width="49%">
 <img src="assets/langs.svg?v=7d52b622" alt="Top languages" width="49%">
 
-<img src="assets/streak.svg?v=412c3005" alt="Contribution streak" width="100%">
+<img src="assets/streak.svg?v=4fbb3d54" alt="Contribution streak" width="100%">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yohan-987/yohan-987/output/github-snake-dark.svg">
