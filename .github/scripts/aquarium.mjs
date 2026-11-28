@@ -96,6 +96,9 @@ query($login: String!) {
   user(login: $login) {
     login name bio location company avatarUrl
     followers { totalCount }
+    pinnedItems(first: 6, types: [REPOSITORY]) {
+      nodes { ... on Repository { name description stargazerCount forkCount primaryLanguage { name color } } }
+    }
     repositories(ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC, first: 100,
                  orderBy: { field: STARGAZERS, direction: DESC }) {
       totalCount
@@ -106,6 +109,15 @@ query($login: String!) {
     }
   }
 }`;
+
+const toRepo = (r) => ({
+  name: r.name,
+  description: r.description || '',
+  stars: r.stargazerCount,
+  forks: r.forkCount,
+  lang: r.primaryLanguage?.name || null,
+  color: r.primaryLanguage?.color || null,
+});
 
 async function loadProfile(login) {
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
@@ -137,16 +149,8 @@ async function loadProfile(login) {
     followers: u.followers.totalCount,
     repoCount: u.repositories.totalCount,
     avatar,
-    repos: u.repositories.nodes
-      .filter((r) => !r.isArchived)
-      .map((r) => ({
-        name: r.name,
-        description: r.description || '',
-        stars: r.stargazerCount,
-        forks: r.forkCount,
-        lang: r.primaryLanguage?.name || null,
-        color: r.primaryLanguage?.color || null,
-      })),
+    repos: u.repositories.nodes.filter((r) => !r.isArchived).map(toRepo),
+    pinned: (u.pinnedItems?.nodes || []).filter(Boolean).map(toRepo),
     weeks: u.contributionsCollection.contributionCalendar.weeks.map((w) =>
       w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount }))),
   };
@@ -174,7 +178,7 @@ function demoData() {
   return {
     login: 'demo-user', name: 'Demo User',
     bio: 'Placeholder profile for previewing the aquarium. Real data appears once the workflow runs.',
-    location: 'Somewhere, Earth', company: '', followers: 128, repoCount: 37, avatar: null, repos, weeks,
+    location: 'Somewhere, Earth', company: '', followers: 128, repoCount: 37, avatar: null, repos, pinned: repos.slice(0, 4), weeks,
   };
 }
 
@@ -186,18 +190,6 @@ function streaks(weeks) {
   if (i >= 0 && days[i].count === 0) i--; // today may simply not have happened yet
   for (; i >= 0 && days[i].count > 0; i--) cur++;
   return { current: cur, longest, total: days.reduce((s, d) => s + d.count, 0) };
-}
-
-function langStats(repos) {
-  const m = new Map();
-  for (const r of repos) {
-    if (!r.lang) continue;
-    const e = m.get(r.lang) || { name: r.lang, color: r.color || '#5e7f91', n: 0 };
-    e.n++;
-    m.set(r.lang, e);
-  }
-  const total = [...m.values()].reduce((s, e) => s + e.n, 0) || 1;
-  return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 5).map((e) => ({ ...e, pct: Math.round((e.n / total) * 100) }));
 }
 
 /* --------------------------------------------------------------- svg parts */
@@ -355,6 +347,11 @@ function makeCard(r) {
 }
 const label = (x, y, t) => `<text x="${x}" y="${y}" class="m" font-size="9" letter-spacing="2.4" fill="#3fa6ba">${t}</text>`;
 
+const icons = {
+  star: (x, y) => `<path transform="translate(${x},${y})" d="M0,-5.2 L1.5,-1.6 L5.4,-1.4 L2.4,1 L3.3,4.8 L0,2.7 L-3.3,4.8 L-2.4,1 L-5.4,-1.4 L-1.5,-1.6Z" fill="#6fa5b6"/>`,
+  fork: (x, y) => `<g transform="translate(${x},${y})" fill="none" stroke="#6fa5b6" stroke-width="1.4"><circle cx="-3.5" cy="-4" r="1.8"/><circle cx="3.5" cy="-4" r="1.8"/><circle cx="0" cy="4.5" r="1.8"/><path d="M-3.5,-2.2 V0 Q-3.5,1.5 0,1.5 Q3.5,1.5 3.5,0 V-2.2 M0,1.5 V2.7"/></g>`,
+};
+
 /* ----------------------------------------------------------------- profile */
 
 function renderProfile(d) {
@@ -377,10 +374,6 @@ function renderProfile(d) {
     av + `<circle cx="${W - 84}" cy="75" r="44" fill="none" stroke="#2a8a9f" stroke-width="3" style="animation:ring 6s ease-in-out infinite"/>`, );
 
   // specimens
-  const icons = {
-    star: (x, y) => `<path transform="translate(${x},${y})" d="M0,-5.2 L1.5,-1.6 L5.4,-1.4 L2.4,1 L3.3,4.8 L0,2.7 L-3.3,4.8 L-2.4,1 L-5.4,-1.4 L-1.5,-1.6Z" fill="#6fa5b6"/>`,
-    fork: (x, y) => `<g transform="translate(${x},${y})" fill="none" stroke="#6fa5b6" stroke-width="1.4"><circle cx="-3.5" cy="-4" r="1.8"/><circle cx="3.5" cy="-4" r="1.8"/><circle cx="0" cy="4.5" r="1.8"/><path d="M-3.5,-2.2 V0 Q-3.5,1.5 0,1.5 Q3.5,1.5 3.5,0 V-2.2 M0,1.5 V2.7"/></g>`,
-  };
   const cw = 407, ch = 142, xs = [0, 423], ys = [164, 320];
   let specimens = '';
   d.repos.slice(0, 4).forEach((repo, i) => {
@@ -421,29 +414,31 @@ function renderStats(d) {
   const card = makeCard(r);
   const css = [
     COMMON_CSS,
-    `@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}`,
     `@keyframes tide{0%,100%{opacity:.7}50%{opacity:1}}`,
-    `.g{transform-box:fill-box;transform-origin:0 50%;animation:grow 1.4s cubic-bezier(.2,.7,.2,1) both}`,
     `.tc{animation:tide 7s ease-in-out infinite}`,
   ];
 
-  // water chemistry
-  const langs = langStats(d.repos);
-  const maxPct = Math.max(1, ...langs.map((l) => l.pct));
-  const trackX = 200, trackW = 560;
+  // pinned repositories (falls back to the top repos by stars when nothing is pinned)
+  const pins = (d.pinned?.length ? d.pinned : d.repos).slice(0, 6);
+  const rowH = 34;
   let rows = '';
-  langs.forEach((l, i) => {
-    const cy = 74 + i * 26;
+  pins.forEach((repo, i) => {
+    const cy = 70 + i * rowH;
+    const color = repo.color || '#5e7f91';
     rows +=
-      `<rect x="28" y="${cy - 9}" width="17" height="17" rx="3" fill="${mix(l.color, '#02080e', 0.4)}" stroke="${mix(l.color, '#ffffff', 0.15)}" stroke-opacity=".4"/>` +
-      `<text x="36.5" y="${cy + 3}" text-anchor="middle" class="m" font-size="7.5" font-weight="700" fill="#e1eef3">${esc(abbr(l.name))}</text>` +
-      `<text x="54" y="${cy + 4}" class="s" font-size="13" font-weight="600" fill="#d3e3ea">${esc(l.name)}</text>` +
-      `<rect x="${trackX}" y="${cy - 5}" width="${trackW}" height="10" rx="5" fill="#112d3b"/>` +
-      `<rect class="g" x="${trackX}" y="${cy - 5}" width="${f((trackW * l.pct) / maxPct)}" height="10" rx="5" fill="url(#bar)" style="animation-delay:${f(i * 0.12)}s"/>` +
-      `<text x="802" y="${cy + 4}" text-anchor="end" class="m" font-size="11" fill="#7fa3b4">${l.pct}%</text>`;
+      (i ? `<line x1="28" x2="802" y1="${cy - 17}" y2="${cy - 17}" stroke="#1d4560" stroke-opacity=".5"/>` : '') +
+      `<text x="28" y="${cy + 4}" class="s" font-size="13.5" font-weight="700" fill="#e4f0f5">${esc(trunc(repo.name, 22))}</text>` +
+      `<text x="222" y="${cy + 4}" class="s" font-size="11.5" fill="#8fb0bf">${esc(trunc(repo.description || 'No description yet.', 54))}</text>` +
+      icons.star(590, cy) + `<text x="600" y="${cy + 4}" class="m" font-size="11" fill="#7fa3b4">${fmt(repo.stars)}</text>` +
+      icons.fork(642, cy) + `<text x="652" y="${cy + 4}" class="m" font-size="11" fill="#7fa3b4">${fmt(repo.forks)}</text>` +
+      (repo.lang
+        ? `<rect x="696" y="${cy - 8.5}" width="17" height="17" rx="3" fill="${mix(color, '#02080e', 0.4)}" stroke="${mix(color, '#ffffff', 0.15)}" stroke-opacity=".4"/>` +
+          `<text x="704.5" y="${cy + 3.5}" text-anchor="middle" class="m" font-size="7.5" font-weight="700" fill="#e1eef3">${esc(abbr(repo.lang))}</text>` +
+          `<text x="720" y="${cy + 4}" class="m" font-size="11" fill="#7fa3b4">${esc(trunc(repo.lang, 10))}</text>`
+        : '');
   });
-  const wh = 62 + Math.max(langs.length, 1) * 26 + 18;
-  const water = card(0, 0, W, wh, label(28, 36, 'WATER CHEMISTRY') + (rows || `<text x="28" y="80" class="s" font-size="13" fill="#8fb0bf">No languages detected yet.</text>`), false);
+  const wh = 70 + (Math.max(pins.length, 1) - 1) * rowH + 28;
+  const water = card(0, 0, W, wh, label(28, 36, 'PINNED') + (rows || `<text x="28" y="80" class="s" font-size="13" fill="#8fb0bf">No repositories yet.</text>`), false);
 
   // tide chart
   const grid = d.weeks.slice(-26);
@@ -466,9 +461,9 @@ function renderStats(d) {
     label(28, 36, 'TIDE CHART') + cells +
     stat(70, 'DAYS SWIMMING', plural(st.current, 'day')) +
     stat(116, 'LONGEST SWIM', plural(st.longest, 'day')) +
-    stat(162, 'BUBBLES THIS YEAR', st.total.toLocaleString('en-US')));
+    stat(162, 'BUBBLES, LAST 12 MONTHS', st.total.toLocaleString('en-US')));
 
-  return svgWrap(W, wh + 14 + 212, `${d.name}: language mix and contribution tide chart`, COMMON_DEFS, css.join('\n'), water + tide);
+  return svgWrap(W, wh + 14 + 212, `${d.name}: pinned repositories and contribution tide chart`, COMMON_DEFS, css.join('\n'), water + tide);
 }
 
 /* -------------------------------------------------------------------- main */
