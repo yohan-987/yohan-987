@@ -18,10 +18,10 @@
 
 <div align="center">
 
-<img src="assets/stats.svg?v=1cf48e49" alt="GitHub stats" width="49%">
+<img src="assets/stats.svg?v=3160339f" alt="GitHub stats" width="49%">
 <img src="assets/langs.svg?v=4b28ef71" alt="Top languages" width="49%">
 
-<img src="assets/streak.svg?v=442cfa3d" alt="Contribution streak" width="100%">
+<img src="assets/streak.svg?v=4d08bb73" alt="Contribution streak" width="100%">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yohan-987/yohan-987/output/github-snake-dark.svg">
