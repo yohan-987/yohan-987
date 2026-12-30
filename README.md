@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/aquarium/aquarium.svg?v=dec1de89" alt="Animated aquarium: every fish is one of my repositories" width="100%">
+  <img src="assets/aquarium/aquarium.svg?v=c5615ec3" alt="Animated aquarium: every fish is one of my repositories" width="100%">
 </p>
 
 <p align="center"><sub>Every fish is one of my repositories; the big ones have the most stars.</sub></p>
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/aquarium/stats.svg?v=76f5c152" alt="Language mix and contribution tide chart" width="100%">
+  <img src="assets/aquarium/stats.svg?v=a8a9839d" alt="Language mix and contribution tide chart" width="100%">
 </p>
 
 <br>
