@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="assets/aquarium/aquarium.svg?v=9527a27d" alt="Animated aquarium: every fish is one of my repositories" width="100%">
+  <img src="assets/aquarium/aquarium.svg?v=013a6e96" alt="Animated aquarium: every fish is one of my repositories" width="100%">
 </p>
 
 <p align="center"><sub>Every fish is one of my repositories; the big ones have the most stars.</sub></p>
 
 <p align="center">
-  <img src="assets/aquarium/profile.svg?v=067f2278" alt="Tank keeper and top repositories" width="100%">
+  <img src="assets/aquarium/profile.svg?v=1d8b96b7" alt="Tank keeper and top repositories" width="100%">
 </p>
 
 <p align="center">
-  <img src="assets/aquarium/stats.svg?v=5c30ddd4" alt="Language mix and contribution tide chart" width="100%">
+  <img src="assets/aquarium/stats.svg?v=c0ec4f25" alt="Language mix and contribution tide chart" width="100%">
 </p>
 
 <br>
