@@ -18,7 +18,7 @@
 
 <div align="center">
 
-<img src="assets/stats.svg?v=f271d1e9" alt="GitHub stats" width="49%">
+<img src="assets/stats.svg?v=b353df38" alt="GitHub stats" width="49%">
 <img src="assets/langs.svg?v=4b28ef71" alt="Top languages" width="49%">
 
 <img src="assets/streak.svg?v=6ee60007" alt="Contribution streak" width="100%">
